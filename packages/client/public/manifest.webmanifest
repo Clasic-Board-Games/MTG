@@ -1,0 +1,14 @@
+{
+  "name": "Magic: The Gathering mockup",
+  "short_name": "MTG mockup",
+  "description": "A playable Magic: The Gathering mockup with real Scryfall cards for two to eight players.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#10151b",
+  "theme_color": "#10151b",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

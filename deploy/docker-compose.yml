@@ -1,0 +1,33 @@
+# Local run of the whole game image. The launcher's compose file in the
+# game-launcher repo is the real one; this is for checking the image.
+services:
+  mtg:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        VITE_BASE: /play/mtg-mockup/
+    image: mtg-mockup
+    ports:
+      - "2567:2567"
+    environment:
+      PORT: 2567
+      DATA_DIR: /data
+      CLIENT_DIR: /app/client
+      CLIENT_ORIGINS: http://localhost:4000
+      LAUNCHER_API_URL: http://launcher:3000/api
+      LAUNCHER_JWKS_URL: http://launcher:3000/api/v1/jwks.json
+      LAUNCHER_ISSUER: family-game-launcher
+      LAUNCHER_AUDIENCE: mtg-mockup
+      LAUNCHER_RESULT_SECRET: ${GAME_RESULT_SECRET_MTG_MOCKUP:-}
+      GAME_ID: mtg-mockup
+    volumes:
+      - mtg-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2567/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  mtg-data:

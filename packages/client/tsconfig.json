@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["vite/client", "node"],
+    "baseUrl": ".",
+    "paths": {
+      "@mtg/rules": ["../rules/src/index.ts"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}

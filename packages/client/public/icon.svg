@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Magic mockup">
+  <rect width="512" height="512" rx="96" fill="#10151b"/>
+  <rect x="150" y="96" width="212" height="296" rx="18" fill="#e8c96a" transform="rotate(-8 256 244)"/>
+  <rect x="150" y="112" width="212" height="296" rx="18" fill="#1d2733" stroke="#e8c96a" stroke-width="10" transform="rotate(6 256 260)"/>
+  <circle cx="256" cy="236" r="52" fill="#8ecae6"/>
+  <circle cx="256" cy="236" r="30" fill="#10151b"/>
+  <rect x="196" y="322" width="120" height="12" rx="6" fill="#e8c96a"/>
+  <rect x="214" y="348" width="84" height="10" rx="5" fill="#5b7085"/>
+</svg>
