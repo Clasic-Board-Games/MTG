@@ -108,28 +108,20 @@
   "leaderboard": {
     "columns": [
       "rank",
-      "player",
       "score",
       "played",
       "wins",
       "winRate",
-      "stat:place"
+      "stat:place",
+      "stat:life"
     ],
     "sortBy": "score"
   },
   "profileStats": [
-    {
-      "key": "won",
-      "label": "Wins"
-    },
-    {
-      "key": "place",
-      "label": "Average place"
-    },
-    {
-      "key": "turns",
-      "label": "Average turns"
-    }
+    "stat:won",
+    "stat:place",
+    "stat:turns",
+    "winRate"
   ],
   "familyTotals": [
     {
