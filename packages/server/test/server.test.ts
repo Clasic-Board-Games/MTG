@@ -76,7 +76,11 @@ beforeAll(async () => {
     DATA_DIR: dataDir,
     LAUNCHER_API_URL: launcherUrl,
     LAUNCHER_RESULT_SECRET: SECRET,
-    GAME_ID: "mtg-mockup",
+    GAME_ID: "spellwake",
+    // Tokens are signed locally; nothing connects to this address in the tests.
+    LIVEKIT_URL: "wss://voice.example.invalid",
+    LIVEKIT_API_KEY: "test-key",
+    LIVEKIT_API_SECRET: "test-livekit-secret-that-is-long-enough",
     PRESETS_FILE: repoFile("packages/client/public/presets.json"),
   });
   // Run the server as its own process, the same way the Docker image does.
@@ -212,7 +216,54 @@ describe("game server", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; game: string };
     expect(body.ok).toBe(true);
-    expect(body.game).toBe("mtg-mockup");
+    expect(body.game).toBe("spellwake");
+  });
+
+  it("hands out voice tokens: lobby for anyone signed in, a table only to its seated players", async () => {
+    const url = `http://127.0.0.1:${gameServer!.port}/api/voice-token`;
+    const ask = (token: string, room: string) =>
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ room }),
+      });
+
+    expect((await ask("", "lobby")).status).toBe(401);
+    const lobby = await ask("dev:voice-ann", "lobby");
+    expect(lobby.status).toBe(200);
+    const body = (await lobby.json()) as { token: string; room: string; url: string };
+    expect(body.room).toBe("spellwake-lobby");
+    expect(body.token.split(".").length).toBe(3);
+    expect((await ask("dev:voice-ann", "kitchen")).status).toBe(400);
+
+    const client = new Client(`ws://127.0.0.1:${gameServer!.port}`);
+    const room = await client.create("table", { token: "dev:voice-ann", name: "Voice table", deckId: "mono-white" });
+    await new Promise((r) => setTimeout(r, 300));
+    const seated = await ask("dev:voice-ann", `table:${room.roomId}`);
+    expect(seated.status).toBe(200);
+    expect(((await seated.json()) as { room: string }).room).toBe(`spellwake-table-${room.roomId}`);
+    expect((await ask("dev:voice-bob", `table:${room.roomId}`)).status).toBe(403);
+    await room.leave();
+  });
+
+  it("lets the host pick how well the computers play", async () => {
+    const client = new Client(`ws://127.0.0.1:${gameServer!.port}`);
+    const room = await client.create("table", { token: "dev:level-host", name: "Level table", deckId: "mono-white" });
+    const box: { seats: { botLevel?: string; seats: Array<{ name: string; bot: boolean }> } | null } = { seats: null };
+    room.onMessage("seats", (payload) => {
+      box.seats = payload;
+    });
+    room.send("addBot");
+    room.send("addBot");
+    await waitFor(() => (box.seats?.seats.length ?? 0) === 3, 5_000);
+    expect(box.seats?.botLevel).toBe("adept");
+    room.send("botLevel", { level: "archmage" });
+    await waitFor(() => box.seats?.botLevel === "archmage", 5_000);
+    expect(box.seats!.seats.filter((seat) => seat.bot).map((seat) => seat.name)).toEqual(["Archmage 1", "Archmage 2"]);
+    room.send("botLevel", { level: "grandmaster" });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(box.seats?.botLevel).toBe("archmage");
+    await room.leave();
   });
 
   it("rejects a seat without a player token", async () => {
@@ -230,7 +281,7 @@ describe("game server", () => {
     expect(received.length).toBeGreaterThan(0);
     const last = received[received.length - 1];
     expect(signatureIsValid(last.body, last.signature)).toBe(true);
-    expect(last.body.game).toBe("mtg-mockup");
+    expect(last.body.game).toBe("spellwake");
     expect(last.body.ranked).toBe(false);
     expect(Array.isArray(last.body.seats)).toBe(true);
     expect((last.body.seats as unknown[]).length).toBe(4);

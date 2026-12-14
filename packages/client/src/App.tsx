@@ -17,6 +17,8 @@ import { DeckLibrary } from "./ui/DeckLibrary";
 import { CardSearch } from "./ui/CardSearch";
 import { MetaScreen } from "./ui/MetaScreen";
 import { OnlineScreen } from "./online/OnlineScreen";
+import { inLauncherFrame } from "./config";
+import { setInGame } from "./device";
 import { getProfile, levelProgress, subscribeProfile } from "./meta/store";
 
 type Screen = "menu" | "game" | "builder" | "search" | "library" | "online" | "meta";
@@ -44,7 +46,8 @@ export default function App() {
   const [presets, setPresets] = useState<PresetDeck[] | null>(null);
   const [stats, setStats] = useState<PoolStats | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [screen, setScreen] = useState<Screen>("menu");
+  // Inside the launcher, open straight onto the online lobby; the menu is one tap away.
+  const [screen, setScreen] = useState<Screen>(() => (inLauncherFrame() ? "online" : "menu"));
   const [game, setGame] = useState<{ id: number; state: GameState } | null>(null);
   const [libraryDecks, setLibraryDecks] = useState<SavedDeck[]>(() => listDecks());
   const [editDeck, setEditDeck] = useState<SavedDeck | null>(null);
@@ -54,6 +57,10 @@ export default function App() {
     { id: 1, name: "You", kind: "human", deckId: "preset:mono-white" },
     { id: 2, name: "Opponent", kind: "ai", deckId: "preset:mono-red" },
   ]);
+
+  useEffect(() => {
+    setInGame(screen === "game");
+  }, [screen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -134,8 +141,8 @@ export default function App() {
   if (!pool || !presets) {
     return (
       <div className="splash">
-        <h1>Magic: The Gathering — mockup</h1>
-        <p className="hint">Loading real card data…</p>
+        <img className="brand-logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Spellwake" width={420} />
+        <p className="hint">Loading the card pool…</p>
       </div>
     );
   }
@@ -268,11 +275,14 @@ export default function App() {
     <div className="menu">
       <header className="hero">
         <div>
-          <p className="kicker">A playable mockup</p>
-          <h1>Magic: The Gathering</h1>
+          <p className="kicker">Family table · plays like Magic: The Gathering</p>
+          <h1 className="brand-h1">
+            <img className="brand-logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Spellwake" width={460} />
+          </h1>
           <p className="subtitle">
-            Two to eight players, real cards from the Scryfall database. Everyone shares this
-            screen. Play against people, computers, or both.
+            Two to eight players, real cards from the Scryfall database. Share this screen, or
+            press Play online to sit at a table with the family. Play against people, computers,
+            or both.
           </p>
           <p className="hint">Every Magic set is in the game. Pick any set in the deck builder.</p>
           {stats && (

@@ -19,6 +19,11 @@ import {
   type Player,
 } from "../auth";
 import { bridge } from "../launcher-bridge";
+import { av } from "../launcher-av";
+import { launcher } from "../launcher";
+import { tableAv } from "./av";
+import { VoiceBar } from "./VoiceBar";
+import { setInGame } from "../device";
 import { LobbyView } from "./LobbyView";
 import { WaitingRoom } from "./WaitingRoom";
 import { TableScreen } from "./TableScreen";
@@ -123,7 +128,11 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
 
   useEffect(() => {
     if (token) void connectLobby(token);
+    tableAv.setToast((message) => setError(message));
+    // Account A/V settings are only a fallback: the launcher's live copy in this browser wins.
+    if (token) void launcher.settings().then((settings) => av.useAccount(settings.shared));
     return () => {
+      void tableAv.sync(null);
       void tableRef.current?.leave();
       void lobbyRef.current?.leave();
       bridge.setTable(null);
@@ -131,6 +140,15 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
     // Only once: the token does not change during a session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    setInGame(step === "table" && Boolean(seats?.started));
+    return () => setInGame(false);
+  }, [step, seats?.started]);
+
+  useEffect(() => {
+    void tableAv.sync(seats && step === "table" ? seats.roomId : null);
+  }, [seats, step]);
 
   useEffect(() => {
     if (!seats) {
@@ -213,8 +231,12 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
         <button className="online-btn" onClick={onBack}>
           ← Menu
         </button>
-        <h1>Play online</h1>
+        <h1 className="sw-title">
+          <img src={`${import.meta.env.BASE_URL}logo-mark.svg`} alt="" width={28} height={28} />
+          Spellwake
+        </h1>
         {me && <span className="online-who">{me.name}</span>}
+        {me && step !== "signin" && <VoiceBar inLobby={step === "lobby"} onError={setError} />}
         {me && (
           <button
             className="online-btn"
@@ -287,6 +309,7 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
           chat={chat}
           busy={busy}
           onAddBot={() => tableRef.current?.addBot()}
+          onBotLevel={(level) => tableRef.current?.setBotLevel(level)}
           onRemoveBot={(index) => tableRef.current?.removeBot(index)}
           onStart={() => tableRef.current?.start()}
           onSetDeck={(deckId) => tableRef.current?.setDeck(deckId)}

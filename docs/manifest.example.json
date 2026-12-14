@@ -1,52 +1,141 @@
 {
-  "id": "mtg-mockup",
-  "name": "Magic: The Gathering mockup",
+  "id": "spellwake",
+  "name": "Spellwake",
   "version": "0.1.0",
   "status": "beta",
-  "tagline": "A table of real cards, two to eight players.",
+  "tagline": "A family card table for two to eight players.",
   "playsLike": "Magic: The Gathering",
-  "description": "A playable Magic: The Gathering mockup. Every set is in the game, from Limited Edition to today's cards. Sit down with two to eight people, or fill the empty seats with computers, and play free-for-all with real card text and real card art from Scryfall.",
+  "showcase": false,
+  "description": "Sit down with two to eight people, or fill the empty seats with computers at three levels, and play free-for-all with your own decks. Plays like Magic: The Gathering, with the real card pool from Scryfall. Family only: it never shows on the public sign-in page.",
   "category": "Card game",
-  "players": { "min": 2, "max": 8 },
+  "players": {
+    "min": 2,
+    "max": 8
+  },
   "durationMinutes": 30,
   "ages": "12+",
   "cover": {
     "image": "assets/cover.jpg",
     "position": "50% 45%",
-    "colors": ["#10151b", "#1d2733", "#e8c96a"]
+    "colors": [
+      "#0b0c22",
+      "#2b2470",
+      "#f2c75c"
+    ]
   },
-  "banner": { "image": "assets/banner-wide.jpg" },
-  "icon": { "image": "assets/icon.svg", "png": "assets/icon-512.png" },
-  "external": { "url": "/play/mtg-mockup" },
+  "banner": {
+    "image": "assets/banner-wide.jpg"
+  },
+  "icon": {
+    "image": "assets/icon.svg",
+    "png": "assets/icon-512.png"
+  },
+  "external": {
+    "url": "/play/spellwake"
+  },
   "stats": [
-    { "key": "won", "label": "Wins", "aggregate": "sum" },
-    { "key": "place", "label": "Average place", "aggregate": "avg", "format": "number" },
-    { "key": "life", "label": "Best finishing life", "aggregate": "max" },
-    { "key": "turns", "label": "Average turns", "aggregate": "avg" },
-    { "key": "poison", "label": "Most poison", "aggregate": "max" }
+    {
+      "key": "won",
+      "label": "Wins",
+      "aggregate": "sum"
+    },
+    {
+      "key": "place",
+      "label": "Average place",
+      "aggregate": "avg",
+      "format": "number"
+    },
+    {
+      "key": "life",
+      "label": "Best finishing life",
+      "aggregate": "max"
+    },
+    {
+      "key": "turns",
+      "label": "Average turns",
+      "aggregate": "avg"
+    },
+    {
+      "key": "poison",
+      "label": "Most poison",
+      "aggregate": "max"
+    }
   ],
   "ranking": {
     "type": "openskill",
     "label": "Duel rating",
     "description": "Only the official free-for-all at a ranked table counts. Casual tables and computer hands never move a rating.",
-    "ladders": [{ "key": "duel", "label": "Duel ladder" }],
+    "ladders": [
+      {
+        "key": "duel",
+        "label": "Duel ladder"
+      }
+    ],
     "primaryLadder": "duel",
     "tiers": [
-      { "min": 0, "name": "Apprentice", "color": "#DDE6F0", "textColor": "#24344F" },
-      { "min": 1000, "name": "Journeyman", "color": "#D7F2FB", "textColor": "#0F5C86" },
-      { "min": 1200, "name": "Adept", "color": "#DCEFE4", "textColor": "#1D5B3C" },
-      { "min": 1400, "name": "Master", "color": "#F7E6C4", "textColor": "#6A4A08" },
-      { "min": 1600, "name": "Grandmaster", "color": "#F3D9E8", "textColor": "#7A1F4B" }
+      {
+        "min": 0,
+        "name": "Apprentice",
+        "color": "#DDE6F0",
+        "textColor": "#24344F"
+      },
+      {
+        "min": 1000,
+        "name": "Journeyman",
+        "color": "#D7F2FB",
+        "textColor": "#0F5C86"
+      },
+      {
+        "min": 1200,
+        "name": "Adept",
+        "color": "#DCEFE4",
+        "textColor": "#1D5B3C"
+      },
+      {
+        "min": 1400,
+        "name": "Master",
+        "color": "#F7E6C4",
+        "textColor": "#6A4A08"
+      },
+      {
+        "min": 1600,
+        "name": "Grandmaster",
+        "color": "#F3D9E8",
+        "textColor": "#7A1F4B"
+      }
     ]
   },
   "leaderboard": {
-    "columns": ["rank", "player", "score", "played", "wins", "winRate", "stat:place"],
+    "columns": [
+      "rank",
+      "player",
+      "score",
+      "played",
+      "wins",
+      "winRate",
+      "stat:place"
+    ],
     "sortBy": "score"
   },
   "profileStats": [
-    { "key": "won", "label": "Wins" },
-    { "key": "place", "label": "Average place" },
-    { "key": "turns", "label": "Average turns" }
+    {
+      "key": "won",
+      "label": "Wins"
+    },
+    {
+      "key": "place",
+      "label": "Average place"
+    },
+    {
+      "key": "turns",
+      "label": "Average turns"
+    }
   ],
-  "familyTotals": [{ "stat": "won", "aggregate": "sum", "label": "Games won across the family" }]
+  "familyTotals": [
+    {
+      "stat": "won",
+      "aggregate": "sum",
+      "label": "Games won across the family"
+    }
+  ]
 }

@@ -1,7 +1,7 @@
-# Magic: The Gathering mockup
+# Spellwake
 
-A playable Magic: The Gathering mockup. Real card data and art come from
-[Scryfall](https://scryfall.com). Two to eight people sit at one table, and empty
+A family card table that plays like Magic: The Gathering. Real card data and art
+come from [Scryfall](https://scryfall.com). Two to eight people sit at one table, and empty
 seats can be filled with computers. The rules engine plays 1,885 of the 34,222
 different cards in the pool (6,833 of 80,019 printings); the rest are marked
 "manual" and can still be put on the table by hand.
@@ -86,13 +86,14 @@ Good cards for a test game:
 
 | Command | Does |
 | --- | --- |
-| `npm run dev` | client only, port 3000 |
+| `npm run dev` | mock launcher, game server and client together |
 | `npm run dev:all` | mock launcher, game server and client together |
 | `npm run build` | builds server, mock launcher and client |
 | `npm test` | rules tests, then server tests |
 | `npm run typecheck` | type-checks every package |
 | `npm run pool` | rebuilds the card pool from Scryfall |
 | `npm run presets` | rebuilds preset decks and pool counts |
+| `python3 tools/art/scene.py` | redraws the logo, icons and launcher art (see `tools/art/README.md`) |
 
 ## Server settings
 
@@ -105,12 +106,36 @@ Good cards for a test game:
 | `LAUNCHER_API_URL` | `http://launcher:3000/api` |
 | `LAUNCHER_JWKS_URL` | `http://launcher:3000/api/v1/jwks.json` |
 | `LAUNCHER_ISSUER` | `family-game-launcher` |
-| `LAUNCHER_AUDIENCE` | the game id |
-| `LAUNCHER_RESULT_SECRET` | `GAME_RESULT_SECRET_MTG_MOCKUP` |
-| `GAME_ID` | `mtg-mockup` |
+| `LAUNCHER_AUDIENCE` | the game id, `spellwake` |
+| `LAUNCHER_RESULT_SECRET` | `GAME_RESULT_SECRET_SPELLWAKE` |
+| `GAME_ID` | `spellwake` |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | the shared LiveKit server for voice and cameras. Without them the game runs and shows MIC and CAM as not connected |
 | `DEV_AUTH` | `1` accepts `dev:<name>` tokens. Local only. |
 | `BOT_DELAY_MS` | pause between computer moves, default 600 |
 | `PRESETS_FILE` | where to read preset decks, defaults to the client's file |
+
+## Voice and cameras
+
+The launcher owns every audio and video setting. `launcher-av.ts`, `voice.ts`,
+`launcher-bridge.ts` and `av-dock.ts` in `packages/client/src` are the shared files
+from the other family games: copy fixes between repos, don't edit them here.
+
+- Lobby: **Lobby voice** joins the lobby room with the mic off; hold **Hold to talk**.
+- Table: everyone seated joins the table's room. The floating MIC and CAM dock shows
+  each player's camera and can be dragged anywhere. The gear opens the launcher's
+  Audio & video settings.
+- `POST /api/voice-token` signs a LiveKit token for `spellwake-lobby` or
+  `spellwake-table-<room id>`; only seated players get a table token.
+
+## Computers
+
+The host picks how well the computers play in the waiting room:
+
+| Level | Plays |
+| --- | --- |
+| Apprentice | Skips some plays and attacks, never counters |
+| Adept | Plays every turn it can, counters most threats |
+| Archmage | Counters every threat it can |
 
 ## How a table runs
 
@@ -131,39 +156,28 @@ as a person. They block, attack the weakest opponent and hold instants.
 ## Deploy
 
 ```bash
-docker build -f deploy/Dockerfile --build-arg VITE_BASE=/play/mtg-mockup/ -t mtg-mockup .
-docker run -p 2567:2567 -v mtg-data:/data mtg-mockup
+docker build -f deploy/Dockerfile --build-arg VITE_BASE=/play/spellwake/ -t spellwake .
+docker run -p 2567:2567 -v spellwake-data:/data spellwake
 curl localhost:2567/health
 ```
 
 The launcher's updater checks out `main` of this repo and builds this Dockerfile.
 Merging to `main` is the release.
 
-## Adding it to the launcher
+## On the launcher
 
-1. Merge the game PR to `main` of this repo first.
-2. In a `game-launcher` checkout run:
+Game id `spellwake`, served at `/play/spellwake/`. The launcher side lives in
+`games/spellwake/` of game-launcher (manifest, compose file, route and art).
 
-   ```bash
-   npm run new-game -- mtg-mockup --name "Magic: The Gathering mockup" --port 2567 \
-     --repo https://github.com/Clasic-Board-Games/MTG.git --ref main \
-     --dockerfile deploy/Dockerfile --plays-like "Magic: The Gathering"
-   ```
+### Family only
 
-3. Fill in `games/mtg-mockup/manifest.json` from `docs/manifest.example.json`.
-4. Add cover, banner and icon art to `games/mtg-mockup/assets/`, add the result
-   secret to `.env.example`, and add the id to the library test.
-5. Run `npm test` in the launcher repo and open the PR.
-
-## Before it can go on the public launcher
-
-The launcher's rules say everything players see must be original: names, art,
-card text and branding. This mockup uses real Scryfall cards, which cannot ship
-on the launcher as it stands. The fix is a card pool of original cards with the
-same engine, or a private, non-public deployment.
+This game shows real Magic cards, so it is not like the other launcher games, which
+must be original. It is listed only for signed-in family members: the launcher
+manifest sets `"showcase": false`, which keeps it off the public sign-in page.
+The Spellwake name, logo and launcher art are original (see `tools/art`).
 
 ## Credits
 
 Card data and images come from [Scryfall](https://scryfall.com). Magic: The
-Gathering is a trademark of Wizards of the Coast. This is unofficial fan content,
-not approved or endorsed by Wizards.
+Gathering is a trademark of Wizards of the Coast. Spellwake is unofficial fan content
+for one family, not approved or endorsed by Wizards.

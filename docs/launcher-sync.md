@@ -3,7 +3,7 @@
 This file records what this game promises the family launcher. It copies the
 contract in the launcher repo (`LAUNCHER_SYNC.md`), filled in for this game.
 
-Game id: `mtg-mockup` (never change it; results belong to the id).
+Game id: `spellwake` (never change it; results belong to the id).
 
 ## What the game owns and what the launcher owns
 
@@ -16,9 +16,9 @@ Game id: `mtg-mockup` (never change it; results belong to the id).
 
 - Read from `#lt=<token>`, kept in `sessionStorage`, stripped from the address.
 - ES256 JWT. `sub` is the player id, `name` the display name, `aud` is
-  `mtg-mockup`, `iss` is `family-game-launcher`.
+  `spellwake`, `iss` is `family-game-launcher`.
 - Checked on the server against `LAUNCHER_JWKS_URL` (or `LAUNCHER_JWT_SECRET`).
-- Refreshed through `POST /api/v1/games/mtg-mockup/token`.
+- Refreshed through `POST /api/v1/games/spellwake/token`.
 - `DEV_AUTH=1` accepts `dev:<name>` tokens. Never set it in production.
 
 ## Tables
@@ -64,16 +64,29 @@ Every key is a number. The launcher stores any key it receives.
 | `tableName` | Last table name |
 | `colorHelp` | Show colour plus shape on markers |
 
+## Family only
+
+The launcher manifest sets `"showcase": false`, so the public sign-in page never lists
+this game (it shows real Magic cards).
+
 ## Match results
 
 - The server, never the browser, posts results.
 - Signed with `X-Game-Signature` (HMAC-SHA256 over `<t>.<body>`) using
-  `LAUNCHER_RESULT_SECRET` (`GAME_RESULT_SECRET_MTG_MOCKUP`).
+  `LAUNCHER_RESULT_SECRET` (`GAME_RESULT_SECRET_SPELLWAKE`).
 - Written to `DATA_DIR` before the request. Retried with doubling back-off.
   200, 201 and 409 count as delivered; other 4xx move to `data/failed/`.
 - A table with no human seat is not recorded.
 
-## Voice
+## Voice and cameras
 
-`POST /api/voice-token` answers 501 until LiveKit is set up. The game works
-without it and shows Mic and Camera as off.
+- `POST /api/voice-token` with `{ room: "lobby" }` or `{ room: "table:<room id>" }`
+  signs a LiveKit token for `spellwake-lobby` or `spellwake-table-<room id>`.
+  Only seated players get a table token. Without `LIVEKIT_*` it answers 503 and the
+  game shows MIC and CAM as not connected.
+- Settings come from the launcher (`launcher-av.ts`); `adaptiveStream` stays off.
+
+## Computer levels
+
+`apprentice`, `adept` (default) and `archmage`, picked by the host for the whole
+table. The level is sent as `botLevel` on each result seat.

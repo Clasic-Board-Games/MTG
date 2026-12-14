@@ -263,10 +263,22 @@ function worthAttacking(s: GameState, perm: Permanent, defender: PlayerId): bool
   return stats.power >= bestToughness || stats.toughness > bestPower;
 }
 
+/** How well a computer plays. Apprentice misses chances, Adept is the standard bot, Archmage never wastes a counter. */
+export type BotLevel = "apprentice" | "adept" | "archmage";
+export const BOT_LEVELS: Array<{ key: BotLevel; label: string; blurb: string }> = [
+  { key: "apprentice", label: "Apprentice", blurb: "Learning: skips some plays and attacks" },
+  { key: "adept", label: "Adept", blurb: "Plays every turn it can" },
+  { key: "archmage", label: "Archmage", blurb: "Counters every threat it can" },
+];
+export function isBotLevel(value: unknown): value is BotLevel {
+  return value === "apprentice" || value === "adept" || value === "archmage";
+}
+
 /**
  * Runs one AI action for one seat. Returns true when the game state changed.
+ * `rand` is only for tests; the game uses Math.random.
  */
-export function aiNextAction(s: GameState, seat: PlayerId): boolean {
+export function aiNextAction(s: GameState, seat: PlayerId, level: BotLevel = "adept", rand: () => number = Math.random): boolean {
   if (s.winner !== null) return false;
   const me = s.players[seat];
   if (!me || me.eliminated) return false;
@@ -299,7 +311,8 @@ export function aiNextAction(s: GameState, seat: PlayerId): boolean {
       const threatening =
         top.controller !== seat &&
         (isCreature(top.card) || top.controller === strongestOpponent(s, seat));
-      if (counter && threatening && Math.random() < 0.75) {
+      const counterChance = level === "archmage" ? 1 : level === "adept" ? 0.75 : 0;
+      if (counter && threatening && rand() < counterChance) {
         castCard(s, seat, counter.id, { kind: "spell", stackId: top.id });
         return true;
       }
@@ -312,7 +325,8 @@ export function aiNextAction(s: GameState, seat: PlayerId): boolean {
 
   if (s.step === "attackers") {
     const target = attackTargetFor(s, seat);
-    if (target) {
+    // An apprentice sometimes holds back a turn it could have attacked.
+    if (target && !(level === "apprentice" && rand() < 0.35)) {
       const attackers = s.players[seat].battlefield
         .filter((perm) => canAttack(perm, seat, s) && worthAttacking(s, perm, target.player))
         .map((perm) => perm.uid);
@@ -327,6 +341,11 @@ export function aiNextAction(s: GameState, seat: PlayerId): boolean {
     if (!s.players[seat].landPlayed) {
       const land = pickLand(s, seat);
       if (land && playLand(s, seat, land.id).ok) return true;
+    }
+    // An apprentice sometimes ends its main phase with plays left in hand.
+    if (level === "apprentice" && rand() < 0.3) {
+      advanceStep(s);
+      return true;
     }
     if (tryLoyaltyAbility(s, seat)) return true;
     if (tryActivatedAbility(s, seat)) return true;

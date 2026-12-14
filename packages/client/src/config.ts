@@ -1,5 +1,5 @@
 // Where the game talks to its server and the launcher.
-export const GAME_ID: string = (import.meta.env.VITE_GAME_ID as string | undefined) ?? "mtg-mockup";
+export const GAME_ID: string = (import.meta.env.VITE_GAME_ID as string | undefined) ?? "spellwake";
 
 /** "/play/<id>/" in a launcher build, "/" under `npm run dev`. */
 export const BASE_PATH: string = import.meta.env.BASE_URL;
@@ -25,8 +25,14 @@ export function launcherApiUrl(): string {
     if (override) return override.replace(/\/$/, "");
     return `${window.location.origin}/launcher-api`;
   }
-  return `${BASE_PATH.replace(/\/$/, "")}/api`;
+  // The launcher's API sits at /api on the same site, not under this game's /play/<id>/ path.
+  return `${window.location.origin}/api`;
 }
+
+/** This game's own server over HTTP (voice tokens). The dev server forwards /api to it. */
+export const SERVER_HTTP: string = import.meta.env.DEV
+  ? window.location.origin
+  : `${window.location.origin}${BASE_PATH.replace(/\/$/, "")}`;
 
 /** True when the page runs inside the launcher's frame. */
 export function inLauncherFrame(): boolean {

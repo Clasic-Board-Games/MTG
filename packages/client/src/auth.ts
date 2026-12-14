@@ -53,6 +53,9 @@ export function currentToken(): string | null {
   return token;
 }
 
+/** Same as currentToken(); the shared voice.ts imports it under this name. */
+export const getToken = (): string | null => currentToken();
+
 export function onChange(listener: (player: Player | null) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
