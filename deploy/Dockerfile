@@ -10,7 +10,7 @@ RUN npm ci
 
 FROM deps AS build
 COPY packages ./packages
-ARG VITE_BASE=/play/mtg-mockup/
+ARG VITE_BASE=/play/spellwake/
 ENV VITE_BASE=${VITE_BASE}
 RUN cd packages/client && npx vite build
 

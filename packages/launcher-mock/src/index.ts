@@ -7,7 +7,7 @@ import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 const PORT = Number(process.env.PORT ?? 4000);
-const GAME_ID = process.env.GAME_ID ?? "mtg-mockup";
+const GAME_ID = process.env.GAME_ID ?? "spellwake";
 const ISSUER = "family-game-launcher";
 const RESULT_SECRET = process.env.LAUNCHER_RESULT_SECRET ?? "";
 const DATA_DIR = process.env.DATA_DIR ?? ".data-launcher";

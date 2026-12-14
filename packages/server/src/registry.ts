@@ -22,7 +22,19 @@ export function setTable(info: TableInfo): void {
 }
 
 export function removeTable(id: string): void {
+  seated.delete(id);
   if (tables.delete(id)) tableEvents.emit("change");
+}
+
+/** Launcher player ids sitting at each table, kept out of the lobby list. Voice tokens check it. */
+const seated = new Map<string, Set<string>>();
+
+export function setSeated(id: string, playerIds: Array<string | null>): void {
+  seated.set(id, new Set(playerIds.filter((p): p is string => Boolean(p))));
+}
+
+export function isSeated(id: string, playerId: string): boolean {
+  return seated.get(id)?.has(playerId) ?? false;
 }
 
 export function listTables(): TableInfo[] {

@@ -44,6 +44,7 @@ export interface SeatsPayload {
   started: boolean;
   ranked: boolean;
   ladder: string | null;
+  botLevel?: string;
   decks: Array<{ id: string; name: string }>;
   seats: SeatInfo[];
   chat: ChatLine[];
@@ -145,6 +146,10 @@ export class TableConnection {
 
   addBot(): void {
     this.room.send("addBot");
+  }
+
+  setBotLevel(level: string): void {
+    this.room.send("botLevel", { level });
   }
 
   removeBot(index: number): void {

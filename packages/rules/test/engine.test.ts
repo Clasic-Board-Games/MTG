@@ -499,6 +499,55 @@ describe("bot games", () => {
     expect(finished).toBeGreaterThanOrEqual(18);
   });
 
+  it("games finish at every bot level, and an apprentice skips some plays", () => {
+    for (const level of ["apprentice", "adept", "archmage"] as const) {
+      let finished = 0;
+      for (let g = 0; g < 4; g++) {
+        const s = createGame([
+          { name: "A", deckName: "Bots", cards: botDeck(), kind: "ai" },
+          { name: "B", deckName: "Bots", cards: botDeck(), kind: "ai" },
+        ]);
+        let steps = 0;
+        while (s.winner === null && steps < 4000) {
+          steps += 1;
+          if (aiBlockingSeat(s) !== null) {
+            aiDeclareBlocks(s);
+            continue;
+          }
+          const seat = aiToAct(s);
+          if (seat === null) {
+            advanceStep(s);
+            continue;
+          }
+          if (!aiNextAction(s, seat, level)) advanceStep(s);
+        }
+        if (s.winner !== null) finished += 1;
+      }
+      expect(finished, level).toBe(4);
+    }
+
+    // With the dice always low, an apprentice in its main phase moves on instead of playing.
+    const s = createGame([
+      { name: "A", deckName: "Bots", cards: botDeck(), kind: "ai" },
+      { name: "B", deckName: "Bots", cards: botDeck(), kind: "ai" },
+    ]);
+    for (let i = 0; i < 50 && !(s.step === "main1" && s.priority === s.active && s.stack.length === 0 && !s.pending); i++) {
+      if (s.mulliganOpen.length) {
+        const seat = aiToAct(s) ?? s.active;
+        aiNextAction(s, seat);
+        continue;
+      }
+      advanceStep(s);
+    }
+    if (s.step === "main1" && s.priority === s.active) {
+      const handBefore = s.players[s.active].hand.length;
+      const landPlayed = s.players[s.active].landPlayed;
+      aiNextAction(s, s.active, "apprentice", () => 0);
+      // It may still play its land, but never casts on the skip.
+      if (landPlayed) expect(s.players[s.active].hand.length).toBe(handBefore);
+    }
+  });
+
   it("6 bot-only games with four seats finish", () => {
     let finished = 0;
     for (let g = 0; g < 6; g++) {

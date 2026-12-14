@@ -11,6 +11,9 @@ import {
   aiBlockingSeat,
   aiDeclareBlocks,
   aiNextAction,
+  BOT_LEVELS,
+  isBotLevel,
+  type BotLevel,
   aiToAct,
   castCard,
   confirmTarget,
@@ -34,7 +37,7 @@ import { config } from "../config.js";
 import { deckById, deckChoices, decks, poolCardByName } from "../decks.js";
 import { queueResult } from "../outbox.js";
 import { newMatchId, type MatchResult, type ResultSeat } from "../results.js";
-import { removeTable, setTable } from "../registry.js";
+import { removeTable, setSeated, setTable } from "../registry.js";
 import { viewFor } from "../view.js";
 
 interface Seat {
@@ -89,7 +92,7 @@ export class TableRoom extends Room {
   tableName = "Table";
   ranked = false;
   ladder: string | null = null;
-  botLevel = "Rookie";
+  botLevel: BotLevel = "adept";
   started = false;
   game: GameState | null = null;
   matchId = "";
@@ -108,6 +111,7 @@ export class TableRoom extends Room {
     this.onMessage("start", (client) => this.handleStart(client));
     this.onMessage("addBot", (client) => this.addBot(client));
     this.onMessage("removeBot", (client, message: { index?: number }) => this.removeBot(client, message));
+    this.onMessage("botLevel", (client, message: { level?: string }) => this.setBotLevel(client, message));
     this.onMessage("setDeck", (client, message: { deckId?: string }) => this.setDeck(client, message));
     this.onMessage("welcome", (client) => this.sendSeats(client));
     this.onMessage("autopilot", (client, message: { index?: number }) => this.setAutopilot(client, message));
@@ -214,6 +218,7 @@ export class TableRoom extends Room {
       started: this.started,
       ranked: this.ranked,
       ladder: this.ladder,
+      botLevel: this.botLevel,
       decks: deckChoices(),
       seats: this.seats.map((s) => ({
         index: s.index,
@@ -232,6 +237,7 @@ export class TableRoom extends Room {
   }
 
   private syncRegistry() {
+    setSeated(this.roomId, this.seats.filter((s) => !s.bot && !s.leftEarly).map((s) => s.playerId));
     setTable({
       id: this.roomId,
       name: this.tableName,
@@ -256,7 +262,7 @@ export class TableRoom extends Room {
     this.seats.push({
       index: this.seats.length,
       playerId: null,
-      name: `Computer ${this.seats.filter((s) => s.bot).length + 1}`,
+      name: this.botName(this.seats.filter((s) => s.bot).length + 1),
       bot: true,
       connected: true,
       deckId: pick.id,
@@ -264,6 +270,21 @@ export class TableRoom extends Room {
       leftEarly: false,
     });
     this.sendSeats();
+  }
+
+  /** The host picks how well the computers play, for every computer at the table. */
+  private setBotLevel(client: Client, message: { level?: string }) {
+    const seat = this.seatOf(client);
+    if (seat?.playerId !== this.hostId || this.started || !isBotLevel(message?.level)) return;
+    this.botLevel = message.level;
+    let n = 0;
+    for (const s of this.seats) if (s.bot && !s.playerId) s.name = this.botName(++n);
+    this.sendSeats();
+  }
+
+  private botName(n: number): string {
+    const label = BOT_LEVELS.find((l) => l.key === this.botLevel)?.label ?? "Computer";
+    return `${label} ${n}`;
   }
 
   private removeBot(client: Client, message: { index?: number }) {
@@ -501,7 +522,7 @@ export class TableRoom extends Room {
       } else {
         const aiSeat = aiToAct(s);
         if (aiSeat !== null) {
-          if (!aiNextAction(s, aiSeat)) advanceStep(s);
+          if (!aiNextAction(s, aiSeat, this.botLevel)) advanceStep(s);
           acted = true;
         }
       }

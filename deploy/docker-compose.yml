@@ -6,8 +6,8 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
       args:
-        VITE_BASE: /play/mtg-mockup/
-    image: mtg-mockup
+        VITE_BASE: /play/spellwake/
+    image: spellwake
     ports:
       - "2567:2567"
     environment:
@@ -18,9 +18,9 @@ services:
       LAUNCHER_API_URL: http://launcher:3000/api
       LAUNCHER_JWKS_URL: http://launcher:3000/api/v1/jwks.json
       LAUNCHER_ISSUER: family-game-launcher
-      LAUNCHER_AUDIENCE: mtg-mockup
-      LAUNCHER_RESULT_SECRET: ${GAME_RESULT_SECRET_MTG_MOCKUP:-}
-      GAME_ID: mtg-mockup
+      LAUNCHER_AUDIENCE: spellwake
+      LAUNCHER_RESULT_SECRET: ${GAME_RESULT_SECRET_SPELLWAKE:-}
+      GAME_ID: spellwake
     volumes:
       - mtg-data:/data
     healthcheck:

@@ -1,7 +1,7 @@
 // Every setting comes from env, so the launcher's compose file controls the server.
 const env = process.env;
 
-const GAME_ID = env.GAME_ID ?? "mtg-mockup";
+const GAME_ID = env.GAME_ID ?? "spellwake";
 
 function num(value: string | undefined, fallback: number): number {
   const n = Number(value);
@@ -29,6 +29,12 @@ export const config = {
   /** Deck list file. Defaults to the client's built presets.json. */
   presetsFile: env.PRESETS_FILE ?? "",
   maxTables: num(env.MAX_TABLES, 200),
+  /** LiveKit for voice and cameras. Without it the game runs and shows Mic and Camera as off. */
+  livekit: {
+    url: env.LIVEKIT_URL ?? "",
+    apiKey: env.LIVEKIT_API_KEY ?? "",
+    apiSecret: env.LIVEKIT_API_SECRET ?? "",
+  },
 };
 
 export type Config = typeof config;

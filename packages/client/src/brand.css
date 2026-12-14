@@ -1,0 +1,35 @@
+/* Spellwake brand, voice controls and phone helpers. */
+[hidden] { display: none !important; }
+
+.brand-h1 { margin: 6px 0 10px; line-height: 0; }
+.brand-logo { display: block; max-width: min(460px, 86vw); height: auto; }
+.splash .brand-logo { margin: 0 auto 12px; }
+
+.sw-title { display: inline-flex; align-items: center; gap: 8px; }
+.sw-title img { display: block; }
+
+.sw-voice { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sw-voice .online-btn.on { background: #3ddc84; border-color: #3ddc84; color: #04150b; }
+.sw-voice .sw-talk { touch-action: none; user-select: none; -webkit-user-select: none; }
+.sw-level { display: inline-flex; align-items: center; gap: 6px; }
+
+.online-seat-avatar { display: inline-flex; vertical-align: middle; }
+.online-seat-avatar .lb-av { margin-right: 8px; }
+
+/* Upright phone during a game: ask to turn sideways. */
+.sw-rotate { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  body.in-game .sw-rotate {
+    display: flex; position: fixed; inset: 0; z-index: 100; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 40%, #2b2470, #0b0c22 70%); color: #f6e7b8; text-align: center;
+  }
+  .sw-rotate div { display: grid; gap: 10px; padding: 24px; }
+  .sw-rotate span { font-size: 56px; color: #43e3d0; animation: sw-turn 2.4s ease-in-out infinite; }
+  .sw-rotate b { font-size: 20px; }
+  .sw-rotate small { color: #9ff2e6; font-size: 14px; }
+}
+@keyframes sw-turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+
+/* Phones: bigger tap targets, room for the notch. */
+body.lay-phone { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+body.lay-phone button, body.lay-phone select, body.lay-phone .online-btn { min-height: 38px; }

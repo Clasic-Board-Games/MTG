@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MAX_PLAYERS, MIN_PLAYERS } from "@mtg/rules";
+import { BOT_LEVELS, MAX_PLAYERS, MIN_PLAYERS } from "@mtg/rules";
 import type { ChatLine, SeatsPayload } from "../net/client";
 import type { Player } from "../auth";
 import { bridge } from "../launcher-bridge";
@@ -11,6 +11,7 @@ interface Props {
   chat: ChatLine[];
   busy: string;
   onAddBot: () => void;
+  onBotLevel: (level: string) => void;
   onRemoveBot: (index: number) => void;
   onStart: () => void;
   onSetDeck: (deckId: string) => void;
@@ -25,6 +26,7 @@ export function WaitingRoom({
   chat,
   busy,
   onAddBot,
+  onBotLevel,
   onRemoveBot,
   onStart,
   onSetDeck,
@@ -32,14 +34,21 @@ export function WaitingRoom({
   onLeave,
 }: Props) {
   const [invited, setInvited] = useState("");
+  const [, setAvatarTick] = useState(0);
   const mySeat = seats.seats.find((seat) => seat.playerId === me.id);
   const isHost = Boolean(mySeat?.host);
   const seatedIds = seats.seats.map((seat) => seat.playerId ?? "").filter(Boolean);
 
   useEffect(() => {
-    const update = () => setInvited(bridge.invitedHtml(seats.roomId, seatedIds));
+    const update = () => {
+      setInvited(bridge.invitedHtml(seats.roomId, seatedIds));
+      setAvatarTick((n) => n + 1); // the launcher sent new avatars
+    };
     update();
-    return bridge.onChange(update);
+    const off = bridge.onChange(update);
+    return () => {
+      off();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seats.roomId, seats.seats.length]);
 
@@ -64,6 +73,12 @@ export function WaitingRoom({
           {seats.seats.map((seat) => (
             <li className={seat.playerId === me.id ? "online-seat mine" : "online-seat"} key={seat.index}>
               <span className="online-seat-name">
+                <span
+                  className="online-seat-avatar"
+                  dangerouslySetInnerHTML={{
+                    __html: bridge.avatarImg(seat.playerId ?? `bot-${seat.index}`, seat.name, 28),
+                  }}
+                />
                 {seat.name}
                 {seat.host ? " · host" : ""}
                 {seat.bot ? " · computer" : ""}
@@ -108,6 +123,22 @@ export function WaitingRoom({
         <div className="online-actions">
           {isHost && (
             <>
+              <label className="online-hint sw-level">
+                Computers play as{" "}
+                <select
+                  className="online-input small"
+                  value={seats.botLevel ?? "adept"}
+                  onChange={(e) => onBotLevel(e.target.value)}
+                  aria-label="How well the computers play"
+                >
+                  {BOT_LEVELS.map((level) => (
+                    <option key={level.key} value={level.key} title={level.blurb}>
+                      {level.label}
+                    </option>
+                  ))}
+                </select>
+                <small>{BOT_LEVELS.find((level) => level.key === (seats.botLevel ?? "adept"))?.blurb}</small>
+              </label>
               <button
                 className="online-btn"
                 onClick={onAddBot}
