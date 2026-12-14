@@ -344,9 +344,10 @@ describe("game server", () => {
       const v = now();
       return v.game.active === v.you && /^main/.test(v.game.step);
     }, 60_000);
+    // A random hand can hold no land: then the dev tool puts a Plains on the table instead.
     const land = now().game.players[now().you].hand.find((c) => /land/i.test(c.type_line));
-    expect(land).toBeTruthy();
-    room.send("action", { t: "land", id: land!.id });
+    if (land) room.send("action", { t: "land", id: land.id });
+    else room.send("action", { t: "devplace", name: "Plains" });
     await waitFor(() => now().game.players[now().you].battlefield.length > 0);
     const me = () => now().game.players[now().you];
     const permUid = me().battlefield[0].uid;
