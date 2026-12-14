@@ -15,9 +15,11 @@ import { GameView } from "./ui/GameView";
 import { DeckBuilder } from "./ui/DeckBuilder";
 import { DeckLibrary } from "./ui/DeckLibrary";
 import { CardSearch } from "./ui/CardSearch";
+import { MetaScreen } from "./ui/MetaScreen";
 import { OnlineScreen } from "./online/OnlineScreen";
+import { getProfile, levelProgress, subscribeProfile } from "./meta/store";
 
-type Screen = "menu" | "game" | "builder" | "search" | "library" | "online";
+type Screen = "menu" | "game" | "builder" | "search" | "library" | "online" | "meta";
 
 interface SeatConfig {
   id: number;
@@ -47,6 +49,7 @@ export default function App() {
   const [libraryDecks, setLibraryDecks] = useState<SavedDeck[]>(() => listDecks());
   const [editDeck, setEditDeck] = useState<SavedDeck | null>(null);
   const [saveInfo, setSaveInfo] = useState<SaveInfo | null>(() => savedGameInfo());
+  const [profile, setProfile] = useState(() => getProfile());
   const [seats, setSeats] = useState<SeatConfig[]>([
     { id: 1, name: "You", kind: "human", deckId: "preset:mono-white" },
     { id: 2, name: "Opponent", kind: "ai", deckId: "preset:mono-red" },
@@ -68,8 +71,10 @@ export default function App() {
         if (!cancelled) setStats(counts);
       })
       .catch(() => undefined);
+    const stop = subscribeProfile(setProfile);
     return () => {
       cancelled = true;
+      stop();
     };
   }, []);
 
@@ -150,6 +155,26 @@ export default function App() {
 
   if (screen === "online") {
     return <OnlineScreen onBack={toMenu} />;
+  }
+
+  if (screen === "meta") {
+    return (
+      <MetaScreen
+        pool={pool}
+        onBack={toMenu}
+        onPlayDeck={(cards, deckName) => {
+          const rivalDeck = presets.find((p) => p.id === "mono-red") ?? presets[0];
+          setGame({
+            id: Date.now(),
+            state: createGame([
+              { name: "You", deckName, cards, kind: "human" },
+              { name: "Opponent", deckName: rivalDeck.name, cards: rivalDeck.cards, kind: "ai" },
+            ]),
+          });
+          setScreen("game");
+        }}
+      />
+    );
   }
 
   if (screen === "library") {
@@ -273,6 +298,10 @@ export default function App() {
           </button>
           <button className="ghost" onClick={() => setScreen("library")}>
             My decks ({libraryDecks.length})
+          </button>
+          <button className="ghost" onClick={() => setScreen("meta")}>
+            Packs &amp; level · LVL {levelProgress(profile.xp).level} ·{" "}
+            {profile.points.toLocaleString()} pts
           </button>
           <button className="ghost" onClick={() => setScreen("online")}>
             Play online
