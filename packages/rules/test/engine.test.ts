@@ -279,6 +279,31 @@ describe("planeswalkers", () => {
     expect(findPermanent(s, perm.uid)).toBeUndefined();
   });
 
+  /* A card whose last line the engine cannot run must still show the loyalty
+     abilities it does understand, so the buttons appear on the online table. */
+  const partlyRead = card({
+    name: "Partly Read Walker",
+    type_line: "Legendary Planeswalker — Test",
+    loyalty: "3",
+    oracle_text:
+      '+1: Draw a card.\n−7: You get an emblem with "This emblem does nothing in this test."',
+  });
+
+  it("keeps the loyalty abilities it can read when another line is not supported", () => {
+    const a = analyzeCard(partlyRead);
+    expect(a.automated).toBe(true);
+    expect(a.loyalty).toBe(3);
+    expect(a.loyaltyAbilities?.map((entry) => entry.text)).toEqual(["+1: Draw a card"]);
+
+    // The one ability it read still works when the card is on the table.
+    const s = newGame();
+    const perm = placeForTest(s, 0, partlyRead);
+    const before = s.players[0].hand.length;
+    expect(activateLoyalty(s, 0, perm.uid, 0).ok).toBe(true);
+    expect(perm.loyalty).toBe(4);
+    expect(s.players[0].hand.length).toBe(before + 1);
+  });
+
   it("takes damage as lost loyalty when attacked", () => {
     const s = newGame();
     const perm = placeForTest(s, 1, walker);

@@ -6,7 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Client } from "colyseus.js";
+import { Client, type Room } from "colyseus.js";
 
 const SECRET = "test-secret";
 
@@ -144,6 +144,68 @@ async function botOnlyGame(options: { ranked: boolean; seats: number; name: stri
   return result;
 }
 
+/** Waits until `pred` is true, checking every 100 ms. */
+async function waitFor(pred: () => boolean, ms = 30_000): Promise<void> {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (pred()) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error("timed out waiting for the game");
+}
+
+/** The part of a seat view these tests read. */
+interface SeatView {
+  you: number;
+  game: {
+    active: number;
+    turn: number;
+    step: string;
+    priority: number;
+    defender: number | null;
+    stack: unknown[];
+    mulliganOpen: number[];
+    discard: { player: number; count: number } | null;
+    players: Array<{
+      poison: number;
+      hand: Array<{ uid?: string; id: string; name: string; type_line: string }>;
+      graveyard: Array<{ uid?: string; id: string; name: string }>;
+      battlefield: Array<{ uid: string; name?: string; def: { name: string }; plus: number; minus: number }>;
+    }>;
+  };
+}
+
+/**
+ * Joins a fresh table, fills the empty seat with a computer, starts the game
+ * and keeps the opening hand. Returns the room, the latest seat view and any
+ * error the server sent.
+ */
+async function joinStartedGame(token: string, name: string) {
+  const client = new Client(`ws://127.0.0.1:${gameServer!.port}`);
+  const room: Room<unknown> = await client.create("table", { token, name, deckId: "mono-white" });
+  const errors: string[] = [];
+  room.onMessage("errorText", (payload: { message: string }) => errors.push(payload.message));
+  const box: { view: SeatView | null } = { view: null };
+  room.onMessage("state", (payload: SeatView) => {
+    box.view = payload;
+  });
+  const now = () => box.view as SeatView;
+
+  room.send("addBot");
+  await new Promise((r) => setTimeout(r, 600));
+  room.send("start");
+  await waitFor(() => box.view !== null);
+  for (let i = 0; i < 10 && now().game.mulliganOpen.length > 0; i++) {
+    if (now().game.mulliganOpen.includes(now().you)) room.send("action", { t: "keep" });
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  expect(now().game.mulliganOpen.length).toBe(0);
+  return { room, errors, now };
+}
+
+/** A hand card is known by its uid; the printing id is only a fallback. */
+const cardKey = (c: { uid?: string; id: string }) => c.uid ?? c.id;
+
 describe("game server", () => {
   it("answers /health", async () => {
     const res = await fetch(`http://127.0.0.1:${gameServer!.port}/health`);
@@ -201,58 +263,7 @@ describe("game server", () => {
   /* Counters, poison, activated abilities, loyalty abilities and a planeswalker
      attack all travel over the socket and land in the rules engine. */
   it("applies counters, poison and ability actions, and takes a planeswalker attack", async () => {
-    interface TestView {
-      you: number;
-      game: {
-        active: number;
-        step: string;
-        turn: number;
-        defender: number | null;
-        priority: number;
-        stack: unknown[];
-        mulliganOpen: number[];
-        discard: { player: number; count: number } | null;
-        players: Array<{
-          poison: number;
-          hand: Array<{ id: string; name: string; type_line: string }>;
-          battlefield: Array<{ uid: string; name?: string; def: { name: string }; plus: number; minus: number }>;
-        }>;
-      };
-    }
-    const waitFor = async (pred: () => boolean, ms = 20_000) => {
-      const end = Date.now() + ms;
-      while (Date.now() < end) {
-        if (pred()) return;
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      throw new Error("timed out waiting for the game");
-    };
-
-    const client = new Client(`ws://127.0.0.1:${gameServer!.port}`);
-    const room = await client.create("table", {
-      token: "dev:ability-tester",
-      name: "Ability table",
-      deckId: "mono-white",
-    });
-    const errors: string[] = [];
-    room.onMessage("errorText", (payload: { message: string }) => errors.push(payload.message));
-    const box: { view: TestView | null } = { view: null };
-    room.onMessage("state", (payload: TestView) => {
-      box.view = payload;
-    });
-    const now = () => box.view as TestView;
-
-    room.send("addBot");
-    await new Promise((r) => setTimeout(r, 600));
-    room.send("start");
-    await waitFor(() => box.view !== null);
-    // Keep the hand, then keep again if the server still waits for it.
-    for (let i = 0; i < 10; i++) {
-      if (now().game.mulliganOpen.includes(now().you)) room.send("action", { t: "keep" });
-      await new Promise((r) => setTimeout(r, 300));
-      if (now().game.mulliganOpen.length === 0) break;
-    }
-    expect(now().game.mulliganOpen.length).toBe(0);
+    const { room, errors, now } = await joinStartedGame("dev:ability-tester", "Ability table");
 
     // The computer may take the first turn, so answer its blocks and discards
     // while we wait for our own main phase.
@@ -271,7 +282,7 @@ describe("game server", () => {
         room.send("action", { t: "blocks", pairs: [] });
       }
       if (v.game.discard?.player === v.you) {
-        const ids = v.game.players[v.you].hand.slice(0, v.game.discard.count).map((c) => c.id);
+        const ids = v.game.players[v.you].hand.slice(0, v.game.discard.count).map(cardKey);
         room.send("action", { t: "discard", ids });
       }
     };
@@ -328,4 +339,75 @@ describe("game server", () => {
     expect(errors.some((message) => /unknown action/i.test(message))).toBe(false);
     await room.leave();
   }, 90_000);
+
+  /* Cleanup discard: the seat names the cards by uid, so those exact cards go
+     to the graveyard, the hand drops to seven and the turn moves on. */
+  it("discards the cards cleanup asks for and passes the turn", async () => {
+    const { room, errors, now } = await joinStartedGame("dev:discard-tester", "Discard table");
+
+    // Answer the computer, then end our own turn, until cleanup asks us to discard.
+    let lastSig = "";
+    const nudge = () => {
+      const v = now();
+      const sig = `${v.game.turn}:${v.game.step}:${v.game.active}:${v.game.stack.length}`;
+      if (sig === lastSig) return;
+      lastSig = sig;
+      if (v.game.discard?.player === v.you) return;
+      if (v.game.stack.length > 0 && v.game.priority === v.you) {
+        room.send("action", { t: "pass" });
+        return;
+      }
+      if (v.game.step === "blockers" && v.game.defender === v.you) {
+        room.send("action", { t: "blocks", pairs: [] });
+      }
+      if (v.game.active === v.you && v.game.priority === v.you && /^main/.test(v.game.step)) {
+        room.send("action", { t: "end" });
+      }
+    };
+
+    await waitFor(() => {
+      nudge();
+      return now().game.discard?.player === now().you;
+    }, 90_000);
+
+    const before = now();
+    const seat = before.you;
+    const count = before.game.discard!.count;
+    expect(count).toBeGreaterThan(0);
+    const hand = before.game.players[seat].hand;
+    expect(hand.length).toBe(7 + count);
+    const thrown = hand.slice(0, count).map(cardKey);
+    const kept = hand.slice(count).map(cardKey);
+    const activeBefore = before.game.active;
+    const turnBefore = before.game.turn;
+
+    // The old client named the cards by printing id. The seat must be refused
+    // and the hand must keep every card.
+    const wrongIds = hand.slice(0, count).map((c) => c.id);
+    room.send("action", { t: "discard", ids: wrongIds });
+    await new Promise((r) => setTimeout(r, 600));
+    expect(errors.join(" | ")).toMatch(/pick the right number of cards/i);
+    expect(now().game.players[seat].hand.length).toBe(7 + count);
+    const errorsBefore = errors.length;
+
+    room.send("action", { t: "discard", ids: thrown });
+    await waitFor(() => now().game.discard === null, 10_000);
+
+    const after = now();
+    const afterHand = after.game.players[seat].hand;
+    const grave = after.game.players[seat].graveyard;
+    expect(afterHand.length).toBe(7);
+    for (const uid of thrown) {
+      expect(afterHand.some((c) => cardKey(c) === uid)).toBe(false);
+      expect(grave.some((c) => cardKey(c) === uid)).toBe(true);
+    }
+    for (const uid of kept) {
+      expect(afterHand.some((c) => cardKey(c) === uid)).toBe(true);
+    }
+    // The turn moved on to the other seat.
+    expect(`${after.game.turn}:${after.game.active}`).not.toBe(`${turnBefore}:${activeBefore}`);
+    // The right call raised no error.
+    expect(errors.length).toBe(errorsBefore);
+    await room.leave();
+  }, 120_000);
 });
