@@ -5,6 +5,7 @@ import express, { type Request, type Response } from "express";
 import { createHmac, createSign, generateKeyPairSync, randomUUID, timingSafeEqual } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { mockLook } from "./looks.js";
 
 const PORT = Number(process.env.PORT ?? 4000);
 const GAME_ID = process.env.GAME_ID ?? "spellwake";
@@ -118,6 +119,16 @@ app.get("/api/v1/me", (req: Request, res: Response) => {
     return;
   }
   res.json({ id: player.id, displayName: player.name, color: "#8ecae6", role: "player", avatar: null });
+});
+
+// Dev stand-in for the launcher's looks: every dev player gets sample Locker looks (MOCK_LOOKS=off to stop).
+app.get("/api/v1/looks", (req: Request, res: Response) => {
+  if (!playerFromRequest(req)) {
+    res.status(401).json({ error: "Sign-in required" });
+    return;
+  }
+  const ids = String(req.query.ids ?? "").split(",").filter(Boolean).slice(0, 20);
+  res.json({ looks: Object.fromEntries(ids.map((id) => [id, mockLook(id, id)])) });
 });
 
 app.get("/api/v1/me/settings", (req: Request, res: Response) => {
