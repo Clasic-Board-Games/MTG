@@ -20,6 +20,7 @@ import type { ActionMessage, ChatLine, SeatView, SeatsPayload } from "../net/cli
 import type { Player } from "../auth";
 import { CardView } from "../ui/CardView";
 import { ChatBox } from "./ChatBox";
+import { turnAlerts } from "../launcher-turn";
 
 interface Props {
   me: Player;
@@ -84,6 +85,13 @@ export function TableScreen({ me, view, chat, onAction, onChat, onLeave }: Props
     setDiscardIds([]);
     setMenu(null);
   }, [s.turn, s.step, s.active, s.defender]);
+
+  // Turn alerts: the launcher plays the your-turn chime when a new turn starts.
+  const activeName = s.players[s.active]?.name ?? "";
+  useEffect(() => {
+    turnAlerts.report(s.winner === null && activeName ? { key: `${s.turn}:${s.active}`, isMe: s.active === you, name: activeName } : null);
+  }, [s.turn, s.active, s.winner, you, activeName]);
+  useEffect(() => () => turnAlerts.report(null), []);
 
   const attackerStep = s.step === "attackers" && myTurn;
   const blockerStep = s.step === "blockers" && s.defender === you;
