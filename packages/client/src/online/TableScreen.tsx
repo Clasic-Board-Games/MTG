@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   STEP_LABEL,
   analysis,
@@ -19,6 +19,24 @@ import {
 import type { ActionMessage, ChatLine, SeatView, SeatsPayload } from "../net/client";
 import type { Player } from "../auth";
 import { CardView } from "../ui/CardView";
+import { gameLook, onLooksChange, wantLooks } from "../cosmetics";
+
+/** A Spellwake sleeve from the launcher Locker (Dragonfire, Grove Ward, Foil Stars): the backs of that player's hand. */
+function sleeveStyle(playerId: string | null | undefined): CSSProperties | undefined {
+  const g = gameLook(playerId);
+  if (!g || g.a.length < 2) return undefined;
+  const [bg, fg] = g.a.map(String);
+  return { background: `radial-gradient(circle at 50% 45%, ${fg} 0 18%, transparent 20%), repeating-linear-gradient(45deg, ${bg} 0 4px, color-mix(in srgb, ${bg} 80%, ${fg}) 4px 6px)`, borderColor: fg };
+}
+function Sleeves({ playerId, count }: { playerId: string | null | undefined; count: number }) {
+  const st = sleeveStyle(playerId);
+  if (!st || count <= 0) return null;
+  return (
+    <span className="online-sleeves" title={`${gameLook(playerId)?.name ?? "Sleeves"}`} aria-hidden="true">
+      {Array.from({ length: Math.min(count, 5) }, (_, k) => <i key={k} style={st} />)}
+    </span>
+  );
+}
 import { ChatBox } from "./ChatBox";
 
 interface Props {
@@ -53,7 +71,12 @@ function permBadges(perm: Permanent): string[] {
 }
 
 /** One seat's view of the live table, with the actions the server accepts. */
-export function TableScreen({ me, view, chat, onAction, onChat, onLeave }: Props) {
+export function TableScreen({ me, view, seats, chat, onAction, onChat, onLeave }: Props) {
+  // Locker looks: redraw when the launcher answers.
+  const [, bumpLooks] = useState(0);
+  useEffect(() => { const off = onLooksChange(() => bumpLooks((n) => n + 1)); return () => { off(); }; }, []);
+  const seatIds = seats.seats.map((seat) => (seat.bot ? null : seat.playerId));
+  useEffect(() => { wantLooks(seatIds); }, [seatIds.join(",")]);
   const s = view.game;
   const you = view.you;
   const current = s.players[you];
@@ -442,6 +465,7 @@ export function TableScreen({ me, view, chat, onAction, onChat, onLeave }: Props
                 {player.kind === "ai" && <span className="online-badge">computer</span>}
                 <span className="online-life">{player.life} life</span>
                 <span className="online-handcount">{view.handSizes[index] ?? 0} in hand</span>
+                <Sleeves playerId={seatIds[index]} count={view.handSizes[index] ?? 0} />
                 {player.poison > 0 && <span className="online-badge">poison {player.poison}</span>}
                 {player.eliminated && <span className="online-badge out">out</span>}
                 <button

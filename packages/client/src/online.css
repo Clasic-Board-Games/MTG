@@ -491,3 +491,9 @@
     padding: 8px 10px;
   }
 }
+
+/* Spellwake sleeves from the launcher Locker: a small fan of card backs beside a player's hand count. */
+.online-sleeves { display: inline-flex; align-items: center; padding-left: 6px; }
+.online-sleeves i { display: block; width: 14px; height: 20px; margin-left: -6px; border-radius: 3px; border: 1.5px solid; box-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
+.online-sleeves i:nth-child(odd) { transform: rotate(-6deg); }
+.online-sleeves i:nth-child(even) { transform: rotate(5deg); }
