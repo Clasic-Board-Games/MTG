@@ -339,7 +339,7 @@ export function OnlineScreen({ onBack }: { onBack: () => void }) {
       )}
 
       {step === "results" && result && me && (
-        <ResultsView result={result} meName={me.name} onBack={() => void leaveTable()} />
+        <ResultsView result={result} meName={me.name} seats={seats?.seats ?? []} onBack={() => void leaveTable()} />
       )}
     </div>
   );

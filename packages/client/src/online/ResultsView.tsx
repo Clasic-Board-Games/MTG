@@ -1,15 +1,17 @@
 import { useEffect, useRef } from "react";
-import type { GameResult } from "../net/client";
+import type { GameResult, SeatInfo } from "../net/client";
 import { awardOnlineResult } from "../meta/store";
+import { Rank } from "./Rank";
 
 interface Props {
   result: GameResult;
   meName: string;
+  seats: SeatInfo[];
   onBack: () => void;
 }
 
 /** The end screen: places, life and the result note. */
-export function ResultsView({ result, meName, onBack }: Props) {
+export function ResultsView({ result, meName, seats: table, onBack }: Props) {
   const seats = [...result.seats].sort((a, b) => a.place - b.place || b.life - a.life);
   const awarded = useRef(false);
 
@@ -30,6 +32,7 @@ export function ResultsView({ result, meName, onBack }: Props) {
             <li key={`${seat.name}-${seat.place}`}>
               <span className="online-place">{seat.place}</span>
               <span className="online-place-name">
+                {!seat.bot && <Rank id={table.find((s) => !s.bot && s.name === seat.name)?.playerId} />}
                 {seat.name}
                 {seat.bot ? " · computer" : ""}
               </span>
@@ -39,7 +42,7 @@ export function ResultsView({ result, meName, onBack }: Props) {
         </ol>
         <p className="online-hint">
           {result.recorded
-            ? "The result went to your launcher. Your rating and stats update on your profile."
+            ? "The result went to your launcher. Your rank and stats update on your profile."
             : "This game was not sent to the launcher (casual table without a result secret)."}
         </p>
         <div className="online-actions">
