@@ -4,6 +4,7 @@ import type { ChatLine, SeatsPayload } from "../net/client";
 import type { Player } from "../auth";
 import { bridge } from "../launcher-bridge";
 import { ChatBox } from "./ChatBox";
+import { Rank } from "./Rank";
 
 interface Props {
   me: Player;
@@ -79,6 +80,7 @@ export function WaitingRoom({
                     __html: bridge.avatarImg(seat.playerId ?? `bot-${seat.index}`, seat.name, 28),
                   }}
                 />
+                {!seat.bot && <Rank id={seat.playerId} />}
                 {seat.name}
                 {seat.host ? " · host" : ""}
                 {seat.bot ? " · computer" : ""}

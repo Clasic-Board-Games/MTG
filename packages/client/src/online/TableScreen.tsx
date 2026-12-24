@@ -38,6 +38,7 @@ function Sleeves({ playerId, count }: { playerId: string | null | undefined; cou
   );
 }
 import { ChatBox } from "./ChatBox";
+import { Rank } from "./Rank";
 import { turnAlerts } from "../launcher-turn";
 
 interface Props {
@@ -469,6 +470,7 @@ export function TableScreen({ me, view, seats, chat, onAction, onChat, onLeave }
           return (
             <section className={index === s.active ? "online-opponent active" : "online-opponent"} key={index}>
               <header>
+                <Rank id={seatIds[index]} />
                 <strong>{player.name}</strong>
                 {player.kind === "ai" && <span className="online-badge">computer</span>}
                 <span className="online-life">{player.life} life</span>
@@ -536,6 +538,7 @@ export function TableScreen({ me, view, seats, chat, onAction, onChat, onLeave }
 
       <section className="online-me">
         <header>
+          <Rank id={seatIds[you]} />
           <strong>{current.name} (you)</strong>
           <span className="online-life">{current.life} life</span>
           {current.poison > 0 && <span className="online-badge">poison {current.poison}</span>}
