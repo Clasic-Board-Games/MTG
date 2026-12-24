@@ -38,6 +38,7 @@ function Sleeves({ playerId, count }: { playerId: string | null | undefined; cou
   );
 }
 import { ChatBox } from "./ChatBox";
+import { turnAlerts } from "../launcher-turn";
 
 interface Props {
   me: Player;
@@ -107,6 +108,13 @@ export function TableScreen({ me, view, seats, chat, onAction, onChat, onLeave }
     setDiscardIds([]);
     setMenu(null);
   }, [s.turn, s.step, s.active, s.defender]);
+
+  // Turn alerts: the launcher plays the your-turn chime when a new turn starts.
+  const activeName = s.players[s.active]?.name ?? "";
+  useEffect(() => {
+    turnAlerts.report(s.winner === null && activeName ? { key: `${s.turn}:${s.active}`, isMe: s.active === you, name: activeName } : null);
+  }, [s.turn, s.active, s.winner, you, activeName]);
+  useEffect(() => () => turnAlerts.report(null), []);
 
   const attackerStep = s.step === "attackers" && myTurn;
   const blockerStep = s.step === "blockers" && s.defender === you;
